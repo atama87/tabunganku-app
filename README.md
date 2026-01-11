@@ -1,16 +1,18 @@
-# React + Vite
+## TabunganKu App Architecture & Rules
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This document outlines the complete architecture and security rules for the 'TabunganKu' application, utilizing Firebase (Firestore + Auth). Do not proceed with coding yet; instead, thoroughly understand the data structure and business rules below:
 
-Currently, two official plugins are available:
+### Data Structure:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1.  **users**: `{ uid, email, role: 'pending'|'guru'|'bendahara', assignedClassId }`
+2.  **classes**: `{ id, totalClassBalance, totalStudents, teacherId }`
+3.  **students**: `{ id, currentBalance, classId }`
+4.  **transactions**: `{ id, type: 'DEPOSIT'|'WITHDRAWAL', status, amount }`
+5.  **aggregates**: `{ school_summary: { totalSchoolBalance, pendingWithdrawalsCount } }`
 
-## React Compiler
+### Core Rules:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1.  Utilize Firebase v9 Modular SDK.
+2.  All balance modification operations MUST use atomic `writeBatch`.
+3.  Never perform client-side joins (reading multiple documents); leverage existing denormalization.
+4.  The default role upon registration is 'pending'.

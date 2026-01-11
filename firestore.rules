@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Fungsi Helper untuk cek Role
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return request.auth.uid == userId; }
+    function isGuru() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'guru'; }
+    function isBendahara() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'bendahara'; }
+    function isAdmin() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+
+    // 1. USERS: User bisa baca profil sendiri, Admin bisa baca/tulis semua
+    match /users/{userId} {
+      allow read: if isSignedIn(); 
+      allow create: if isSignedIn(); // Saat register
+      allow update: if isOwner(userId) || isAdmin(); // Admin bisa ganti role
+    }
+
+    // 2. CLASSES: Guru/Siswa baca, Admin yang kelola (buat/hapus)
+    match /classes/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || isGuru(); // Guru update saldo, Admin buat kelas
+    }
+
+    // 3. STUDENTS: Guru kelola saldo, Admin bisa edit data
+    match /students/{studentId} {
+      allow read: if isSignedIn();
+      allow write: if isGuru() || isBendahara() || isAdmin();
+    }
+
+    // 4. TRANSACTIONS: Pencatatan keuangan
+    match /transactions/{transId} {
+      allow read: if isSignedIn();
+      allow create: if isGuru();
+      allow update: if isBendahara();
+    }
+
+    // 5. AGGREGATES: Data rekap sekolah
+    match /aggregates/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isGuru() || isBendahara() || isAdmin();
+    }
+
+    // 6. CASH HANDOVERS: Serah terima fisik
+    match /cash_handovers/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isGuru();
+      allow update: if isBendahara();
+    }
+  }
+}
